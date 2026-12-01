@@ -12,7 +12,7 @@ Only previously registered participants can access results.
 5. **Access Control**:
    * Role-Based Access Control for different user types.
    * Identity provider integration (OIDC).
-   * Keycloak authentication at Hub and Node level.
+   * Central authentication through the Hub for users, node services and analyses.
    * Permission-based authorization.
 6. **Data Security**: Data remains on local nodes and is not transferred to central Hub.
 7. **Standards & Compliance**:

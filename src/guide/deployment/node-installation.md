@@ -100,12 +100,6 @@ resolve.
 The crypto private key can also be provided using an existing secret. For more information on how to do this,
 see [Using an Existing Secret for the Crypto Private Key](./node-troubleshooting#using-an-existing-secret-for-the-crypto-private-key).
 
-::: info Note The default installation method assumes that if you have SSL enabled (i.e. using HTTPS), then this is
-handled by a reverse proxy. If this is not the case, you need to disable the proxy headers for keycloak like shown in
-this
-<a href="/files/values_no_reverse_proxy_example.yaml" download>example</a>.
-:::
-
 ### Routing
 
 Most kubernetes distributions previously used only the Ingress API for routing traffic, but that has been recently
@@ -129,12 +123,37 @@ kubectl get gatewayclass
 If either command gives an error or returns `NotFound`/`Unhandled Error`, then they are not installed and you cannot use
 the "gateway" option for `.expose.type`.
 
-### Keycloak
+Further routing options are set under `expose`:
 
-By default, the FLAME Node package deploys Keycloak as part of the installation to handle authentication between the
-node's own services (Hub Adapter, Pod Orchestrator, etc.). Node UI user login, however, goes directly through the Hub
-using the `hub.auth.clientId`/`hub.auth.clientSecret` credentials configured in the [Preparation](#preparation) step
-above — there is no separate, per-node identity provider to set up for the Node UI.
+* `expose.ingress.className` selects the IngressClass (e.g. `nginx`) if your cluster has no default one.
+* `expose.tls.secretName` names the TLS secret for the hostname.
+* `expose.gateway.external: true` together with `expose.gateway.parentRef` attaches the node's routes to an existing
+  Gateway instead of creating one.
+* `expose.gateway.nginxGatewayFabric.enabled: true` adds the policies the node needs when the Gateway uses NGINX
+  Gateway Fabric (larger upload size and timeouts for the SeaweedFS admin route, larger proxy and header buffers for
+  the Node UI's session cookies). With another Gateway implementation, configure the equivalent settings on the
+  Gateway yourself.
+
+The [`values.yaml`](https://github.com/PrivateAIM/helm/blob/master/charts/flame-node/values.yaml) of the chart
+describes all options.
+
+### Authentication
+
+The FLAME Node does not run its own identity provider. All authentication goes through the Hub's identity service
+(Authup):
+
+* **Node UI users** log in with their Hub account, using the `hub.auth.clientId`/`hub.auth.clientSecret` credentials
+  configured in the [Preparation](#preparation) step above.
+* **Node services** (Hub Adapter, Pod Orchestrator, etc.) authenticate with the same node client and verify incoming
+  tokens against the Hub's public keys (JWKS).
+* **Analyses** receive a token for their own Hub-managed client, which the Pod Orchestrator obtains from the Hub when
+  it starts the analysis.
+
+::: info Upgrading from older chart versions
+Chart versions before 1.3 deployed a bundled Keycloak instance. It has been removed, along with the `keycloakx`,
+`keycloak-postgresql`, `keycloakClientSecrets` and `offline` values. Remove these from your values file when
+upgrading. The PVC of the former Keycloak database is not deleted automatically and can be removed manually.
+:::
 
 ::: tip Allowed Redirect URI
 For Hub-based login to work, make sure the **Allowed Redirect URI** is also set on your node's client in the Hub —
@@ -273,6 +292,48 @@ check your kubernetes distribution's documentation for suggested values. It is h
 record to the `noProxy` value for the cluster in which you are deploying the FLAME Node. The name for this record takes
 the form of `<cluster-domain>` and by default is equal to `.cluster.local`.
 
+### Proxy Credentials in a Secret
+
+If your proxy URL contains credentials (e.g. `http://user:pass@proxy.example.de:3128`), you can keep them out of your
+values file by storing them in an existing Secret with the keys `httpProxy` and `httpsProxy`:
+
+```bash
+kubectl create secret generic my-proxy-secret \
+    --from-literal=httpProxy='http://user:pass@proxy.example.de:3128' \
+    --from-literal=httpsProxy='http://user:pass@proxy.example.de:3128'
+```
+
+```yaml
+proxy:
+    existingSecret: "my-proxy-secret"
+    noProxy: "10.0.0.0/8,192.168.0.0/16,127.0.0.1,172.16.0.0/16,.svc,localhost,.cluster.local"
+```
+
+When `proxy.existingSecret` is set, `proxy.httpProxy` and `proxy.httpsProxy` are ignored.
+
+## Image Registry Mirror
+
+By default, the node's images are pulled from `ghcr.io`, `docker.io` and `quay.io`. If your servers may only pull from
+an internal registry (e.g. a Harbor mirror), set `global.imageRegistry` to the registry including its project:
+
+```yaml
+global:
+    imageRegistry: harbor.example.org/node-images
+```
+
+This applies to the FLAME services, their init containers, the analysis containers started by the Pod Orchestrator and
+SeaweedFS. The mirror must keep the upstream path of each image (e.g. `ghcr.io/privateaim/node-ui` becomes
+`harbor.example.org/node-images/privateaim/node-ui`, and Docker Hub images such as `busybox` become
+`.../library/busybox`).
+
+The other sub-charts (Kong, PostgreSQL, MongoDB, VictoriaLogs, Vector, Blaze) have their own image settings. The
+`values_harbor.yaml` file in the [helm repository](https://github.com/PrivateAIM/helm/blob/master/charts/flame-node/values_harbor.yaml)
+sets all of them for the PrivateAIM Harbor and can serve as a template for your own mirror:
+
+```bash
+helm install flame-node flame/flame-node -f values_harbor.yaml -f my-values.yaml
+```
+
 ## Additional Certificate Authority (CA) Certificates
 
 Some locations may have additional, self-signed SSL/TLS certificates that they use for monitoring web traffic on their
@@ -350,11 +411,6 @@ kong-postgresql:
     storage:
         className: longhorn
 
-# Keycloak database
-keycloak-postgresql:
-    storage:
-        className: longhorn
-
 # Message broker database
 mongodb:
     storage:
@@ -386,6 +442,32 @@ dataStore:
         allInOne:
             data:
                 storageClass: longhorn
+```
+
+### Using an External S3 for the Storage Service
+
+The storage service keeps local results and checkpoints of analyses in an S3 bucket. By default, it uses the bundled
+SeaweedFS instance. To use your own S3-compatible storage instead, disable SeaweedFS and point the storage service at
+your instance:
+
+```yaml
+seaweedfs:
+    enabled: false
+
+storageService:
+    s3:
+        endpoint: s3.example.org:9000  # host(:port), without http:// or https://
+        tls:
+            enabled: true
+        bucket: flame
+        existingSecret: my-s3-secret   # or set accessKey/secretKey directly
+```
+
+The bucket must already exist and be writable with the given credentials. The Secret must contain the keys
+`accessKey` and `secretKey`:
+
+```bash
+kubectl create secret generic my-s3-secret --from-literal=accessKey=... --from-literal=secretKey=...
 ```
 
 ### Creating a Storage Class
@@ -435,11 +517,10 @@ private key for the result service.
 
 #### Accessing the Services
 
-Once you have deployed the FLAME Node with routing disabled, three services need to be port-forwarded:
+Once you have deployed the FLAME Node with routing disabled, two services need to be port-forwarded:
 
 - Node UI
 - Hub Adapter
-- Keycloak
 
 ##### Get the Service Names
 
@@ -461,8 +542,7 @@ our local machine:
 
 ```bash
 kubectl port-forward svc/flame-node-node-ui-service 3000:3000 & \
-kubectl port-forward svc/flame-node-hub-adapter-service 5000:5000 & \
-kubectl port-forward svc/flame-node-keycloak 8080:80
+kubectl port-forward svc/flame-node-hub-adapter-service 5000:5000
 ```
 
 Now you can access these services in your browser. For example, to access the Node UI, open a browser and navigate to
@@ -475,15 +555,12 @@ file. On Unix systems, this file is often located at `/etc/hosts` and on Windows
 `C:\windows\system32\drivers\etc\hosts`. If you choose to do this, only the machines with this manual configuration will
 be able to access the Node UI.
 
-#### Enable Offline Mode
+No special configuration is needed for this: the node services authenticate against the Hub, not against the node's
+own hostname, so they do not need to resolve it. The only exception are the sign-in and sign-out events, which the
+Node UI server reports to the Hub Adapter via the hostname; these are not recorded in this setup.
 
-Because the provided hostname is only resolvable on those machines for which the hostname and IP were manually mapped to
-one another, the k8s cluster will not be able to find the other services using this name. Thus, when deploying the FLAME
-Node in this manner, the Node UI and Hub Adapter must have `offline` set to `true` in their configurations so that they
-can still communicate with the included keycloak instance for client authentication.
-
-Other settings can be left as though a FQDN is being used including enabling routing and providing the locally
-resolvable hostname. Your `my-values.yaml` should look similar to this:
+Configure the node as though a FQDN is being used, including enabling routing and providing the locally resolvable
+hostname. Your `my-values.yaml` should look similar to this:
 
 ```yaml
 expose:
@@ -499,8 +576,6 @@ hub:
             -----BEGIN PRIVATE KEY-----
             myExamplePrivateKey
             -----END PRIVATE KEY-----
-
-offline: true
 ```
 
 ## ArgoCD & Secrets
@@ -517,22 +592,21 @@ made available in the same namespace that the node helm chart is deployed in.
 
 Here is an overview of the secrets that need to be generated prior to deployment:
 
-| Secret                                       | Purpose                                                                        |
-|----------------------------------------------|--------------------------------------------------------------------------------|
-| \<RELEASENAME>-hub-client-secret             | Node client credentials for fetching data from the Hub.                        |
-| \<RELEASENAME>-ecdh-private-key-secret       | Private key for encrypting messages to the Hub                                 |
-| \<RELEASENAME>-postgres-credentials          | Credentials for the PostgresDB instance used by the Node services              |
-| \<RELEASENAME>-kong-postgres-credentials     | Credentials for the PostgresDB instance used by the Kong subchart              |
-| \<RELEASENAME>-keycloak-postgres-credentials | Credentials for the PostgresDB instance used by the Keycloak subchart          |
-| \<RELEASENAME>-keycloak-auth-credentials     | Credentials for accessing the admin console of the included Keycloak instance. |
-| \<RELEASENAME>-keycloak-client-secrets       | Keycloak client secrets for the node services                                  |
-| \<RELEASENAME>-seaweedfs-s3-secret           | S3 credentials for the storage service. Required for bundled SeaweedFS (default), not needed if `storageService.s3.endpoint` is set. |
+| Secret                                   | Purpose                                                                                                                          |
+|------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| \<RELEASENAME>-hub-client-secret         | Node client credentials for fetching data from the Hub (`hub.auth.existingSecret`)                                               |
+| \<RELEASENAME>-ecdh-private-key-secret   | Private key for encrypting messages to the Hub (`hub.crypto.existingSecret`)                                                     |
+| \<RELEASENAME>-postgres-credentials      | Credentials for the PostgresDB instance used by the Node services                                                                |
+| \<RELEASENAME>-kong-postgres-credentials | Credentials for the PostgresDB instance used by the Kong subchart                                                                |
+| \<RELEASENAME>-node-ui-secret            | Secret the Node UI uses to encrypt its session cookies (`ui.nuxtAuthExistingSecret`)                                             |
+| \<RELEASENAME>-seaweedfs-s3-secret       | S3 credentials for the bundled SeaweedFS (default). Not needed if an [external S3](#using-an-external-s3-for-the-storage-service) is used |
+| \<RELEASENAME>-storage-s3-secret         | Credentials for an [external S3](#using-an-external-s3-for-the-storage-service) (`storageService.s3.existingSecret`), only if one is used |
 
 ::: info Secret Names
-You will need to know what the release name of your node deployment is when you generate these secrets since the release
-name is part of most of the secret names. For example, if you plan to use "my-node" as the release name for your node
-deployment, then you will need to create secrets named `my-node-ecdh-private-key-secret`,
-`my-node-postgres-credentials`, etc.
+The names above are suggestions: you can choose any name, as long as your values file references it. Including the
+release name (e.g. `my-node-ecdh-private-key-secret` for the release "my-node") avoids collisions when several
+releases share a namespace. If you do not set them, the chart creates the PostgreSQL secrets under the fixed names
+`postgres-credentials-secret` and `postgres-kong-credentials-secret`.
 :::
 
 ### Pregenerating Secrets
@@ -545,18 +619,6 @@ secrets, or through an external secret manager such as Vault.
 Example kubernetes template file containing secrets to be generated before node deployment:
 
 ```yaml
-apiVersion: v1
-kind: Secret
-metadata:
-    name: <RELEASENAME>-keycloak-client-secrets
-    namespace: <NAMESPACE>
-type: Opaque
-data:
-    hubAdapterClientSecret: <BASE 64 ENCODED VALUE>
-    podOrcClientSecret: <BASE 64 ENCODED VALUE>
-
----
-
 apiVersion: v1
 kind: Secret
 metadata:
@@ -610,28 +672,14 @@ data:
 apiVersion: v1
 kind: Secret
 metadata:
-    name: <RELEASENAME>-keycloak-postgres-credentials
+    name: <RELEASENAME>-node-ui-secret
     namespace: <NAMESPACE>
 type: Opaque
 data:
-    superPassword: <BASE 64 ENCODED VALUE>
-    keycloakDbUser: <BASE 64 ENCODED VALUE>
-    keycloakDbPassword: <BASE 64 ENCODED VALUE>
-    keycloakDbName: <BASE 64 ENCODED VALUE>
+    nuxtAuthSecret: <BASE 64 ENCODED VALUE> # e.g. the output of `openssl rand -base64 32`
 
 ---
 
-apiVersion: v1
-kind: Secret
-metadata:
-    name: <RELEASENAME>-keycloak-auth-credentials
-    namespace: <NAMESPACE>
-type: Opaque
-data:
-    KC_BOOTSTRAP_ADMIN_USERNAME: <BASE 64 ENCODED VALUE>
-    KC_BOOTSTRAP_ADMIN_PASSWORD: <BASE 64 ENCODED VALUE>
-
----
 apiVersion: v1
 kind: Secret
 metadata:
@@ -668,33 +716,8 @@ hub:
     crypto:
         existingSecret: <RELEASENAME>-ecdh-private-key-secret
 
-keycloakClientSecrets:
-    create: false
-
-keycloakx:
-    auth:
-        existingSecret: <RELEASENAME>-keycloak-auth-credentials
-
-    extraEnv: |
-        - name: JAVA_OPTS_APPEND
-          value: >-
-            -Djgroups.dns.query={{ include "keycloak.fullname" . }}-headless
-            -Dkeycloak.migration.replacePlaceholders=true
-        - name: KC_DB_URL_DATABASE
-          valueFrom:
-            secretKeyRef:
-              name: <RELEASENAME>-keycloak-postgres-credentials
-              key: keycloakDbName
-        - name: KC_DB_USERNAME
-          valueFrom:
-            secretKeyRef:
-              name: <RELEASENAME>-keycloak-postgres-credentials
-              key: keycloakDbUser
-        - name: KC_DB_PASSWORD
-          valueFrom:
-            secretKeyRef:
-              name: <RELEASENAME>-keycloak-postgres-credentials
-              key: keycloakDbPassword
+ui:
+    nuxtAuthExistingSecret: <RELEASENAME>-node-ui-secret
 
 # Secrets
 kong:
@@ -726,12 +749,6 @@ kong-postgresql:
         existingSecret: <RELEASENAME>-kong-postgres-credentials
     userDatabase:
         existingSecret: <RELEASENAME>-kong-postgres-credentials
-
-keycloak-postgresql:
-    settings:
-        existingSecret: <RELEASENAME>-keycloak-postgres-credentials
-    userDatabase:
-        existingSecret: <RELEASENAME>-keycloak-postgres-credentials
 
 seaweedfs:
     s3:

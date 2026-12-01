@@ -20,7 +20,7 @@ Though the code for each analysis is manually reviewed and approved prior to run
 
 However, the analysis cannot run in absolute isolation since it still requires access to the data and needs to be able to communicate with other FLAME components in order to access data, send progress updates and intermediate and final results. When a FLAME Analysis is started, the Pod Orchestrator service creates two separate Deployments: one for the analysis itself, and one for a NGINX instance. The Analysis Deployment executes the analysis script, while the NGINX Deployment acts as its forward proxy. In order to not infringe on the hosting system's safety, the Analysis Deployment is subject to very stringent policies in place to severely limit its traffic, making the NGINX Deployment its single possible point of interaction (outside of Kubernetes' own kube-dns service responsible for resolving the Analysis Deployment's cluster IP address). Details on how this NGINX sidecar controls traffic is discussed in the [NGINX Deployment](#nginx-deployment) section.
 
-An additional security measure to ensure that the Analysis Pod was created using the FLAME pipeline is verification using the OIDC protocol and the included Keycloak instance. Keycloak serves as an identity provider (IDP) to check whether requests made by certain components or services are who they say they are by bundling a JSON Web Token (JWT) with their request. Our software registers the FLAME services with Keycloak upon deployment and communication is authenticated using the OAuth2 endpoints.
+An additional security measure to ensure that the Analysis Pod was created using the FLAME pipeline is verification using the OIDC protocol and the Hub's identity provider (Authup). The Hub creates an OAuth2 client for every analysis. When starting an analysis, the Pod Orchestrator obtains an access token (JSON Web Token, JWT) for this client from the Hub and passes it to the analysis container, which bundles it with its requests to the node services. The node services verify the token against the Hub's public keys before accepting a request.
 
 ### Template
 Each Analysis Deployment is defined following this template:
@@ -54,8 +54,8 @@ spec:
           env:
             - name: DATA_SOURCE_TOKEN
               value: none_needed
-            - name: KEYCLOAK_TOKEN
-              value: <randomly generated token>
+            - name: AUTHUP_TOKEN
+              value: <access token of the analysis client>
             - name: ANALYSIS_ID
               value: <analysis UUID>
             - name: PROJECT_ID
