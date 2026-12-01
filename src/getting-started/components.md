@@ -60,15 +60,13 @@ repository is used to set up local nodes by administrators.
 
 | Third-Party Service | Repository                                                | Programing Language |
 |:--------------------|:----------------------------------------------------------|:-------------------:|
-| **KeyCloak**        | [keycloak/keycloak](https://github.com/keycloak/keycloak) |    Go/JavaScript    |
 | **Kong**            | [Kong/kong](https://github.com/Kong/kong)                 |      Lua/Perl       |
-| **MinIO**           | [minio/minio](https://github.com/minio/minio)             |         Go          |
+| **SeaweedFS**       | [seaweedfs/seaweedfs](https://github.com/seaweedfs/seaweedfs) |         Go          |
 
 [//]: # (| **Airflow**         | [apache/airflow]&#40;https://github.com/apache/airflow&#41;   |  Python/TypeScript  |)
 [//]: # (| **Vault**           | [hashicorp/vault]&#40;https://github.com/hashicorp/vault&#41; |    Go/JavaScript    |)
 
-* `Keycloak` - Local Identity and access management at the node
 * `Kong` - API Gateway at node used data provisioning service
-* `MinIO` - Object storage for result Service
+* `SeaweedFS` - Object storage for the storage service
 
 Not listed as third party services are `nginx`, `mongoDB` and `Postgres`.

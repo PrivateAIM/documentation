@@ -62,14 +62,13 @@ hub:
     `$ kubectl create secret tls tls-secret --key my-flame-node.key --cert my-flame-node.crt`
 If you need a secret for multiple domain names (e.g. external and internal addresses), you can execute almost the same command but with multiple flags `--key` and `--cert`.
 
-After that add to your custom `my-values.yaml` file the following line inside the ingress block:
-`tlsSecretName: tls-secret`. 
-As the result, your logical block of ingress in the customized values file should look like the following:
+After that, reference the secret in the `expose` block of your custom `my-values.yaml` file:
 ```yaml
-ingress:
-  enabled: true
+expose:
+  type: ingress  # or gateway
   hostname: "https://my-flame-node.org"
-  tlsSecretName: tls-secret
+  tls:
+    secretName: tls-secret
 ```
 
 
@@ -79,19 +78,3 @@ Before installing a node again after it's been deleted, it might be crucial to c
 because they tend to persist inside kubernetes cluster even after a worker node gets deleted.
 To do that launch the following command in your shell:
 `$ kubectl delete pvc --all`
-
-
-## Setting Up User Authorization via Keycloak
-
-Possible issues:
-- Login failure - resulting in the error message `Invalid URI`
-
-Though this should be done automatically during installation provided that the `ingress.hostname` value is filled out in the `values.yaml` file used during the `helm install` step, if your domain changes or something goes wrong during deployment then follow these steps to update the bundled Keycloak instance with your used URI:
-
-1. Click on the top right button of your NodeUI web page - "Node Keycloak Admin"; then log in as an admin.
-0. Press the button "Manage realms", then go to the correct "<b>flame</b>" realm. Thereafter, you could notice that the part of your URL after '#' is changed, now it shall include a chosen realm name.
-0. Go to "Clients" on the left panel and click on the appropriate ClientID for the NodeUI (the default is "<b>node-ui</b>")
-0. Scroll down in the node-ui client settings until you'll see the fields "Valid redirect URIs". 
-0. In this field type the root URL of your node website. For example it could be the following:
-  - "https://my-flame-node.org/*"
-  - "http://my-flame-node.org/*"

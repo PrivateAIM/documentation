@@ -1,7 +1,7 @@
 # Security & Operations
 
 This page is a technical reference for IT security officers, data protection officers and operators who assess or run
-a FLAME Node. It describes how the Node behaves today (Helm chart `flame-node` 1.0.x) and is intended to be referenced
+a FLAME Node. It describes how the Node behaves today (Helm chart `flame-node` 1.4.x) and is intended to be referenced
 from site-specific documents such as an operating concept (Betriebskonzept), data protection concept or information
 security concept.
 
@@ -24,7 +24,6 @@ When `expose.type` is `ingress` or `gateway`, the chart creates routes on a sing
 |-------------------------------|---------------------|-------------------------------------------------------------|
 | `/`                           | Node UI (3000)      | Web interface                                               |
 | `/api`                        | Hub Adapter (5000)  | Backend called by the Node UI in the browser                |
-| `/keycloak/`                  | Keycloak (80)       | Node-internal service authentication                        |
 | `/logs` (optional, off)       | VictoriaLogs (9428) | Log UI – **no authentication**, do not expose publicly      |
 
 Researchers never interact with the Node. They work exclusively with the Hub.
@@ -48,7 +47,8 @@ All outbound connections use HTTPS (TCP 443) unless you configure different endp
 | `ghcr.io`, `docker.io`, `quay.io`            | container runtime (kubelet)                    | Pulling the Node's own component images              |
 
 The Hub endpoints are configured under `hub.endpoints` in the values file. The Harbor host is the registry selected for
-your node in the Hub.
+your node in the Hub. If the Node's component images have to come from an internal mirror instead of the public
+registries, see [Image Registry Mirror](./node-installation#image-registry-mirror).
 
 ::: warning Proxies
 The `proxy.*` values only apply to the Node services. Image pulls (analysis images from Harbor and component images)
@@ -186,7 +186,6 @@ tamper-evident audit trail is required, forward the logs to the site's SIEM or W
 |----------------------|------------------|-------------------------------------------------------------------|
 | PostgreSQL           | 8 GiB            | Analyses and their status/logs, Hub Adapter events and settings   |
 | Kong PostgreSQL      | 2 GiB            | Data store configuration (services, routes, consumers)            |
-| Keycloak PostgreSQL  | 8 GiB            | Node-internal service clients                                     |
 | SeaweedFS            | 10 GiB           | Local results and checkpoints of analyses                         |
 | MongoDB              | 500 MiB          | Message broker state                                              |
 | VictoriaLogs         | 20 GiB           | Logs                                                              |
