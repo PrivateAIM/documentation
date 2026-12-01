@@ -295,12 +295,15 @@ the form of `<cluster-domain>` and by default is equal to `.cluster.local`.
 ### Proxy Credentials in a Secret
 
 If your proxy URL contains credentials (e.g. `http://user:pass@proxy.example.de:3128`), you can keep them out of your
-values file by storing them in an existing Secret with the keys `httpProxy` and `httpsProxy`:
+values file by storing them in an existing Secret with the keys `httpProxy` and `httpsProxy`. To keep the credentials
+out of your shell history, write each proxy URL into a file named after its key (e.g. with an editor), create the
+Secret from the files and delete them afterwards:
 
 ```bash
-kubectl create secret generic my-proxy-secret \
-    --from-literal=httpProxy='http://user:pass@proxy.example.de:3128' \
-    --from-literal=httpsProxy='http://user:pass@proxy.example.de:3128'
+umask 077   # files created from now on are readable only by you
+# write the proxy URL into the files httpProxy and httpsProxy, then:
+kubectl create secret generic my-proxy-secret --from-file=httpProxy --from-file=httpsProxy
+rm httpProxy httpsProxy
 ```
 
 ```yaml
@@ -464,11 +467,24 @@ storageService:
 ```
 
 The bucket must already exist and be writable with the given credentials. The Secret must contain the keys
-`accessKey` and `secretKey`:
+`accessKey` and `secretKey`. As with the proxy credentials, create it from files so the keys do not end up in your shell
+history:
 
 ```bash
-kubectl create secret generic my-s3-secret --from-literal=accessKey=... --from-literal=secretKey=...
+umask 077
+# write the access key into the file accessKey and the secret key into the file secretKey, then:
+kubectl create secret generic my-s3-secret --from-file=accessKey --from-file=secretKey
+rm accessKey secretKey
 ```
+
+::: warning Switching an existing node
+The objects in the bundled SeaweedFS (bucket `flame`) are not moved to the new bucket. If the node has analyses whose
+local results or checkpoints you still need, copy them before you switch: port-forward
+`svc/<RELEASENAME>-seaweedfs-all-in-one` (port 8333), copy the bucket with an S3 client (e.g. `rclone sync` or
+`aws s3 sync`) using the credentials from the `<RELEASENAME>-seaweedfs-s3-secret` Secret, and compare the object lists
+of both buckets before upgrading. The SeaweedFS volume is kept when SeaweedFS is disabled, so the old data stays
+available until you delete it.
+:::
 
 ### Creating a Storage Class
 
