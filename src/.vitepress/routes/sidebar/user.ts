@@ -1,11 +1,26 @@
 export const userRoutes = [
     {
-        text: 'Quick Start',
+        text: 'Overview',
         link: '/'
     },
     {
-        text: 'Run Your First Analysis',
-        link: '/run-your-first-analysis'
+        text: 'Quick Start',
+        collapsed: true,
+        items: [
+            {
+                text: 'Submitting a Project Proposal',
+                link: '/project'
+            },
+            {
+                text: 'Starting an Analysis',
+                link: '/analysis'
+            },
+            {
+                text: 'Run Your First Analysis',
+                link: '/run-your-first-analysis'
+            }
+
+        ]
     },
     {
         text: 'Python Core SDK',
@@ -60,21 +75,6 @@ export const userRoutes = [
             { text: 'FHIR Queries', link: '/fhir-query' },
             { text: 'Master Images', link: '/master-images' },
             // {text: 'Homomorphic Encryption', link: '/homomorphic-encryption'},
-        ]
-    },
-    {
-        text: 'Using the Hub',
-        collapsed: true,
-        items: [
-            // {text: 'Key Management', link: '/guide/user/key-management'},
-            {
-                text: 'Submitting a Project Proposal',
-                link: '/project'
-            },
-            {
-                text: 'Starting an Analysis',
-                link: '/analysis'
-            },
         ]
     },
     {
