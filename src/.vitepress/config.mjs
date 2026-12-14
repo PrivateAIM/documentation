@@ -25,6 +25,9 @@ export default defineConfig({
         sidebar: sidebarRoutes,
         footer: {
             copyright: 'Copyright © 2023-present PrivateAim Consortia'
+        },
+        search: {
+            provider: 'local'
         }
     }
 });
