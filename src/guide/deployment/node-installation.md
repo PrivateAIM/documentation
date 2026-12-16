@@ -259,7 +259,7 @@ the [Demo Instance guide](../user/demo) for full step-by-step instructions.
 
 ## Upgrading
 
-Read the [version notes](/versions/v1.6.1) before you upgrade, as some versions need manual steps. If
+Read the [version notes](/versions/v1.6.x) before you upgrade, as some versions need manual steps. If
 you skip versions, read the notes of all versions in between.
 
 With the FLAME repo:
