@@ -82,7 +82,7 @@ FlameCoreSDK ready
 The Message Broker is a service for sending and receiving messages between nodes.
 It is used for simple communication between nodes for control and small data exchange purposes.
 Note that volume data, such as ML models, should be exchanged using the Result Service.
-The maximum size of messages sent is around 2 MB.
+The maximum size of a message is about 48 KB; larger messages are rejected. Use `send_intermediate_data()` for larger data.
 
 ### List of available methods
 

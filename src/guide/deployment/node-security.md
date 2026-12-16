@@ -10,7 +10,7 @@ security concept.
 ### Inbound
 
 The Hub never opens a connection to a Node. All communication between Node and Hub is **initiated by the Node**
-(outbound HTTPS and a WebSocket connection to the Hub messenger). Nodes do not talk to each other directly; messages
+(outbound HTTPS). Nodes do not talk to each other directly; messages
 and intermediate results are relayed through the Hub.
 
 The Node therefore does **not** need to be reachable from the internet. Inbound access is only needed so that local
@@ -41,7 +41,7 @@ All outbound connections use HTTPS (TCP 443) unless you configure different endp
 |----------------------------------------------|-----------------------------------------------|------------------------------------------------------|
 | `hub.endpoints.core`                         | Pod Orchestrator, Hub Adapter, Storage, Broker | Hub API (projects, analyses, status, logs)          |
 | `hub.endpoints.auth`                         | all node services, user browsers               | Token issuing (client credentials, user login)      |
-| `hub.endpoints.messenger`                    | Message Broker                                 | Socket.io / WebSocket for node-to-node messages     |
+| `hub.endpoints.messenger`                    | Message Broker                                 | Node-to-node messages (REST, server-sent events)    |
 | `hub.endpoints.storage`                      | Storage Service                                | Upload of intermediate and final results            |
 | Harbor registry of the Hub                   | container runtime (kubelet)                    | Pulling analysis images                              |
 | `ghcr.io`, `docker.io`, `quay.io`            | container runtime (kubelet)                    | Pulling the Node's own component images              |
@@ -187,7 +187,7 @@ tamper-evident audit trail is required, forward the logs to the site's SIEM or W
 | PostgreSQL           | 8 GiB            | Analyses and their status/logs, Hub Adapter events and settings   |
 | Kong PostgreSQL      | 2 GiB            | Data store configuration (services, routes, consumers)            |
 | SeaweedFS            | 10 GiB           | Local results and checkpoints of analyses                         |
-| MongoDB              | 500 MiB          | Message broker state                                              |
+| Message Broker       | 100 MiB          | Message subscriptions of the running analyses (SQLite)            |
 | VictoriaLogs         | 20 GiB           | Logs                                                              |
 
 Research data itself is **not** stored by the Node unless you enable the optional data store subchart; it remains in
@@ -213,7 +213,8 @@ values and secrets.
 * All components follow [Conventional Commits](https://www.conventionalcommits.org/) and are released with
   release-please. Each release has a changelog; breaking changes are listed under **⚠ BREAKING CHANGES**.
   * Node Helm chart: [PrivateAIM/helm CHANGELOG](https://github.com/PrivateAIM/helm/blob/master/CHANGELOG.md),
-    notable upgrade steps are described in the [version notes](/versions/v0.1.0) of this documentation.
+    notable upgrade steps are described in [Upgrading to Chart 1.6](./node-installation#upgrading-to-chart-1-6) and the
+    [version notes](/versions/v0.1.0) of this documentation.
   * Hub: [PrivateAIM/hub CHANGELOG](https://github.com/PrivateAIM/hub/blob/master/CHANGELOG.md)
 * The Node chart is published in the Helm repository `https://PrivateAIM.github.io/helm`. Update a node with
 
