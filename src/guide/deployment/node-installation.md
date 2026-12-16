@@ -257,76 +257,23 @@ To confirm that the deployment was successful and the node can communicate with 
 This involves connecting a datastore, creating a project in the Hub, and executing a predefined demo analysis. See
 the [Demo Instance guide](../user/demo) for full step-by-step instructions.
 
-## Upgrading to Chart 1.6
+## Upgrading
 
-Chart 1.6 replaces the Java message broker and its MongoDB with the new node messenger. Upgrade to **1.6.1 or later**
-and skip 1.6.0, because upgrading an existing node to 1.6.0 with Flux fails.
-
-::: danger Agree on a Date With All Sites
-A node with the Java message broker and a node with the new messenger cannot exchange messages, and nothing reports the
-loss. All sites switch on the date announced by the Hub operator. Do not run analyses across several nodes from that
-date until the last site has switched.
-:::
-
-### Before the Upgrade
-
-1. **Node key:** the messenger only starts with a key on the curve P-256. Keys generated in the Hub UI always are. Check
-   a key you created yourself, the output must contain `prime256v1`:
-
-   ```bash
-   openssl pkey -in private_key.pem -noout -text | grep 'ASN1 OID'
-   ```
-
-   If it is on another curve, [generate a new key pair in the Hub](./node-registration#crypto) and update the Secret.
-2. **Realm:** `hub.auth.userRealm` must be the realm in which the Hub client of your node is registered.
-3. **Storage:** the messenger needs a volume of 100 MiB. Without
-   `messageBroker.persistence.storageClass` it uses the default storage class.
-4. **Values file:** remove `mongodb`, `messageBroker.common`, `messageBroker.broker` and `messageBroker.replicaCount`.
-   Check your own `messageBroker` overrides of the image, environment, probes and security contexts, as they were
-   written for the Java message broker.
-5. **Image mirror:** if you pull the images from your own registry, add `privateaim/node`.
-6. **Analyses:** let running analyses finish or stop them. An analysis that runs during the upgrade receives no messages
-   afterwards and must be restarted.
-
-### Upgrade
+Read the [version notes](/versions/v1.6.1) before you upgrade, as some versions need manual steps.
 
 With the FLAME repo:
 
 ```bash
 helm repo update
-helm upgrade --namespace <NAMESPACE> flame-node flame/flame-node -f my-values.yaml --version 1.6.1
+helm upgrade --namespace <NAMESPACE> flame-node flame/flame-node -f my-values.yaml --version <VERSION>
 ```
 
-With a clone of the GitHub repository:
+With a clone of the GitHub repository, run in `helm/charts/flame-node/`:
 
 ```bash
-cd helm/charts/flame-node/
 git pull
 helm dependency update
 helm upgrade --namespace <NAMESPACE> flame-node . -f my-values.yaml
-```
-
-::: warning Error: cannot patch "flame-node-mongodb" with kind StatefulSet
-The clone still contains the old MongoDB sub-chart, which `git pull` does not remove. Run `helm dependency update` and
-upgrade again.
-:::
-
-Solutions for other errors are listed in the
-[release notes of 1.6.1](https://github.com/PrivateAIM/helm/releases/tag/flame-node-1.6.1).
-
-### After the Upgrade
-
-Check that the messenger is running:
-
-```bash
-kubectl -n <NAMESPACE> rollout status deploy/flame-node-node-message-broker
-```
-
-The volume of the MongoDB is not deleted automatically. Once the node works as expected, you can remove it. This cannot be
-undone:
-
-```bash
-kubectl -n <NAMESPACE> delete pvc mongodb-volume-flame-node-mongodb-0
 ```
 
 ## Proxies

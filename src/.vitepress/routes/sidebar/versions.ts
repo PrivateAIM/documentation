@@ -1,5 +1,9 @@
 export const versionRoutes = [
     {
+        text: '1.6.1',
+        link: '/v1.6.1'
+    },
+    {
         text: '0.1.0',
         link: '/v0.1.0'
     },

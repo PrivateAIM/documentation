@@ -171,18 +171,10 @@ helm -n flame-hub status flame-hub
 ```
 
 
-## Upgrading to chart 1.6
+## Upgrading
 
-Chart 1.6 upgrades the Hub to 0.24.1 and Authup to 1.0.0-beta.79.
-
-::: warning Old analyses are stopped
-The Hub now cleans up analyses without a node update for seven days. It deletes their temporary data and stops the
-unfinished ones, which cannot be resumed. The first run also covers older analyses, so finish or restart the ones you
-still need before the upgrade.
-:::
-
-The nodes need Hub 0.24.1 or later for at least 24 hours before they switch to the new node messenger. Announce the
-date to all sites, see [Upgrading to Chart 1.6](./node-installation#upgrading-to-chart-1-6) for the nodes.
+Read the [version notes](/versions/v1.6.1) before you upgrade, then run the `helm repo update` and `helm upgrade`
+commands from above again.
 
 ## Multiple releases in one namespace
 
