@@ -47,7 +47,7 @@ repository is used to set up local nodes by administrators.
 |:----------------------|:-----------------------------------------------------------------------------------------------------------:|:-------------------:|:--------------------------------------------|
 | **UI**                |                         [PrivateAim/node-ui](https://github.com/PrivateAIM/node-ui)                         |     JavaScript      | [brucetony](https://github.com/brucetony)   |
 | **Hub API Adapter**   |            [PrivateAim/node-hub-api-adapter](https://github.com/PrivateAIM/node-hub-api-adapter)            |       Python        | [brucetony](https://github.com/brucetony)   |
-| **Message Broker**    |                             [PrivateAim/node](https://github.com/PrivateAIM/node)                             |     TypeScript      | [dicanio](https://github.com/DiCanio)       |
+| **Message Broker**    |                             [PrivateAim/node](https://github.com/PrivateAIM/node)                             |     TypeScript      | [tada5hi](https://github.com/tada5hi)       |
 | **Result**            |             [PrivateAim/node-result-service](https://github.com/PrivateAIM/node-result-service)             |       Python        | [mjugl](https://github.com/mjugl)           |
 | **Pod Orchestration** |       [PrivateAim/node-node-pod-orchestration](https://github.com/PrivateAIM/node-pod-orchestration)        |       Python        | [antidodo](https://github.com/antidodo)     |
 
