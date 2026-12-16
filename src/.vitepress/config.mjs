@@ -8,6 +8,37 @@ export default defineConfig({
     head: [['link', {rel: 'icon', href: '/images/icon/favicon.ico'}]],
     ignoreDeadLinks: "localhostLinks",
     themeConfig: {
+        search: {
+            provider: 'local',
+            options: {
+                _render(src, env, md) {
+                    const html = md.render(src, env);
+                    if (env.relativePath.startsWith('versions')) return '';
+                    const area = env.relativePath.match(/^guide\/(user|admin|deployment)\//)?.[1];
+                    if (!area) return html;
+                    return html.replace(/<h1[^>]*>/, h1 => `${h1}${area.toUpperCase()} › `);
+                },
+                miniSearch: {
+                    options: {
+                        processTerm: (term) => {
+                            const word = term.toLowerCase();
+                            const parts = [word];
+                            for (let i = 1; i < word.length - 3; i++) parts.push(word.slice(i));
+                            return parts;
+                        }
+
+                    },
+                    searchOptions: {
+                        processTerm: (term) => term.toLowerCase(),
+                        combineWith: 'AND',
+                        prefix: true,
+                        fuzzy: false,
+                        boost: {
+                            title: 4, titles: 2, text: 1
+                        }
+                    }
+                }
+            }},
         socialLinks: [
             {icon: 'github', link: 'https://github.com/PrivateAim'},
             {icon: 'discord', link: 'https://discord.gg/yCTX7ePnhb'},
