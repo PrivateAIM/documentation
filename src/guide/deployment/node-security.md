@@ -213,7 +213,7 @@ values and secrets.
 * All components follow [Conventional Commits](https://www.conventionalcommits.org/) and are released with
   release-please. Each release has a changelog; breaking changes are listed under **⚠ BREAKING CHANGES**.
   * Node Helm chart: [PrivateAIM/helm CHANGELOG](https://github.com/PrivateAIM/helm/blob/master/CHANGELOG.md),
-    notable upgrade steps are described in the [version notes](/versions/v1.6.1) of this
+    notable upgrade steps are described in the [version notes](/versions/v1.6.x) of this
     documentation.
   * Hub: [PrivateAIM/hub CHANGELOG](https://github.com/PrivateAIM/hub/blob/master/CHANGELOG.md)
 * The Node chart is published in the Helm repository `https://PrivateAIM.github.io/helm`. Update a node with
