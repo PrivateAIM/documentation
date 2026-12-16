@@ -208,7 +208,7 @@ Nodes never connect to each other directly. All traffic passes through the Hub, 
 
 | Channel | For | Limit | Methods |
 |---|---|---|---|
-| Message Broker | control messages and small values | about 2 MB per message | `send_message()`, `await_messages()` |
+| Message Broker | control messages and small values | about 48 KB per message | `send_message()`, `await_messages()` |
 | Storage Service | larger data such as model weights | none stated | `send_intermediate_data()`, `await_intermediate_data()` |
 
 Data sent with `send_intermediate_data()` is always encrypted for the receiving nodes.

@@ -149,7 +149,7 @@ The FLAME Node does not run its own identity provider. All authentication goes t
 * **Analyses** receive a token for their own Hub-managed client, which the Pod Orchestrator obtains from the Hub when
   it starts the analysis.
 
-::: info Upgrading from older chart versions
+::: info Upgrading from chart versions before 1.3
 Chart versions before 1.3 deployed a bundled Keycloak instance. It has been removed, along with the `keycloakx`,
 `keycloak-postgresql`, `keycloakClientSecrets` and `offline` values. Remove these from your values file when
 upgrading. The PVC of the former Keycloak database is not deleted automatically and can be removed manually.
@@ -231,11 +231,12 @@ parent helm chart used for the deployment.
 git clone https://github.com/PrivateAIM/helm.git
 ```
 
-Navigate to the FLAME Node helm chart directory and compile its sub-charts:
+Navigate to the FLAME Node helm chart directory and download its sub-charts. Repeat this after every `git pull`, as it also removes
+sub-charts that are no longer used:
 
 ```bash
 cd helm/charts/flame-node/
-helm dependency build
+helm dependency update
 ```
 
 Then you can deploy the FLAME Node using this local helm chart:
@@ -255,6 +256,78 @@ cancel the command.
 To confirm that the deployment was successful and the node can communicate with the Hub, you can run a demo analysis.
 This involves connecting a datastore, creating a project in the Hub, and executing a predefined demo analysis. See
 the [Demo Instance guide](../user/demo) for full step-by-step instructions.
+
+## Upgrading to Chart 1.6
+
+Chart 1.6 replaces the Java message broker and its MongoDB with the new node messenger. Upgrade to **1.6.1 or later**
+and skip 1.6.0, because upgrading an existing node to 1.6.0 with Flux fails.
+
+::: danger Agree on a Date With All Sites
+A node with the Java message broker and a node with the new messenger cannot exchange messages, and nothing reports the
+loss. All sites switch on the date announced by the Hub operator. Do not run analyses across several nodes from that
+date until the last site has switched.
+:::
+
+### Before the Upgrade
+
+1. **Node key:** the messenger only starts with a key on the curve P-256. Keys generated in the Hub UI always are. Check
+   a key you created yourself, the output must contain `prime256v1`:
+
+   ```bash
+   openssl pkey -in private_key.pem -noout -text | grep 'ASN1 OID'
+   ```
+
+   If it is on another curve, [generate a new key pair in the Hub](./node-registration#crypto) and update the Secret.
+2. **Realm:** `hub.auth.userRealm` must be the realm in which the Hub client of your node is registered.
+3. **Storage:** the messenger needs a volume of 100 MiB. Without
+   `messageBroker.persistence.storageClass` it uses the default storage class.
+4. **Values file:** remove `mongodb`, `messageBroker.common`, `messageBroker.broker` and `messageBroker.replicaCount`.
+   Check your own `messageBroker` overrides of the image, environment, probes and security contexts, as they were
+   written for the Java message broker.
+5. **Image mirror:** if you pull the images from your own registry, add `privateaim/node`.
+6. **Analyses:** let running analyses finish or stop them. An analysis that runs during the upgrade receives no messages
+   afterwards and must be restarted.
+
+### Upgrade
+
+With the FLAME repo:
+
+```bash
+helm repo update
+helm upgrade --namespace <NAMESPACE> flame-node flame/flame-node -f my-values.yaml --version 1.6.1
+```
+
+With a clone of the GitHub repository:
+
+```bash
+cd helm/charts/flame-node/
+git pull
+helm dependency update
+helm upgrade --namespace <NAMESPACE> flame-node . -f my-values.yaml
+```
+
+::: warning Error: cannot patch "flame-node-mongodb" with kind StatefulSet
+The clone still contains the old MongoDB sub-chart, which `git pull` does not remove. Run `helm dependency update` and
+upgrade again.
+:::
+
+Solutions for other errors are listed in the
+[release notes of 1.6.1](https://github.com/PrivateAIM/helm/releases/tag/flame-node-1.6.1).
+
+### After the Upgrade
+
+Check that the messenger is running:
+
+```bash
+kubectl -n <NAMESPACE> rollout status deploy/flame-node-node-message-broker
+```
+
+The volume of the MongoDB is not deleted automatically. Once the node works as expected, you can remove it. This cannot be
+undone:
+
+```bash
+kubectl -n <NAMESPACE> delete pvc mongodb-volume-flame-node-mongodb-0
+```
 
 ## Proxies
 
@@ -329,7 +402,7 @@ SeaweedFS. The mirror must keep the upstream path of each image (e.g. `ghcr.io/p
 `harbor.example.org/node-images/privateaim/node-ui`, and Docker Hub images such as `busybox` become
 `.../library/busybox`).
 
-The other sub-charts (Kong, PostgreSQL, MongoDB, VictoriaLogs, Vector, Blaze) have their own image settings. The
+The other sub-charts (Kong, PostgreSQL, VictoriaLogs, Vector, Blaze) have their own image settings. The
 `values_harbor.yaml` file in the [helm repository](https://github.com/PrivateAIM/helm/blob/master/charts/flame-node/values_harbor.yaml)
 sets all of them for the PrivateAIM Harbor and can serve as a template for your own mirror:
 
@@ -414,10 +487,10 @@ kong-postgresql:
     storage:
         className: longhorn
 
-# Message broker database
-mongodb:
-    storage:
-        className: longhorn
+# Message broker (subscriptions of the running analyses)
+messageBroker:
+    persistence:
+        storageClass: longhorn
 
 # S3 object store backing the storage service
 seaweedfs:

@@ -59,6 +59,11 @@ Be sure to click "Save" when you generate a new key pair, otherwise the public k
 key used during deployment will not be from the same pair.
 :::
 
+::: warning Using Your Own Key Pair
+If you create the key pair yourself instead of generating it here, it must be on the curve P-256 (`prime256v1`). The
+message broker of the node does not start with any other key.
+:::
+
 ### Client Credentials
 
 This page contains two pieces of information required for the deploying the FLAME Node: the client ID and secret.
