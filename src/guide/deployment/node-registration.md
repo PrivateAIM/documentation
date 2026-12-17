@@ -88,3 +88,9 @@ work: the node UI's public URL must be added to the **Redirect URI(s)** field, f
 (e.g. `https://my-example-node-uri.com/**`).
 
 Now, you have everything needed for deploying the node software on your system.
+
+## Connect the Node to the Registry
+
+After registering, the node must be connected to the Harbor registry. The registry stores the images used for the analyses. It is managed centrally, requiring no local configuration from the node administrator. The connection must be initiated in the Hub UI:
+
+Navigate to the **Registry** tab and click on **Connect** in the **Webhook** section at the bottom of the page.
