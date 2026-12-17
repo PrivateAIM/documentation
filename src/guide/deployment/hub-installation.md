@@ -171,6 +171,11 @@ helm -n flame-hub status flame-hub
 ```
 
 
+## Upgrading
+
+Read the [version notes](/versions/v1.6.x) of every version since your current one before you upgrade, then run the `helm repo update` and `helm upgrade`
+commands from above again.
+
 ## Multiple releases in one namespace
 
 Several dependency charts cannot template resource names. If multiple Hub releases must share a
