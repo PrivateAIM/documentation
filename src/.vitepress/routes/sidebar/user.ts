@@ -51,6 +51,7 @@ export const userRoutes = [
                             { text: 'GeMTeX text scores', link: '/coding_examples/gemtex-text-score-example' },
                             { text: 'Long COVID (PASC) Analysis', link: '/coding_examples/pasc-long-covid-analysis' },
                             { text: 'PPRL', link: '/coding_examples/record_linkage' },
+                            { text: 'Body Part Regression', link: '/coding_examples/body-part-regression' },
                         ]
                     },
                 ]
